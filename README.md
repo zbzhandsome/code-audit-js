@@ -86,3 +86,5 @@ Phase 6  Report        tools/render-report.py      → audit-report.md + memory/
 - `/schemas/finding.schema.json` — 全流水线统一 finding 数据结构
 
 不要直接运行 `tools/*` 之外的 sub-agent。`/audit` 命令会代你调度。
+
+<!-- minor formatting fix -->
