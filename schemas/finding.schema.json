@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://code-audit-js/schemas/finding.schema.json",
+  "title": "Finding",
+  "description": "Canonical finding format used across Phase 3 (raw) / Phase 4 (verified) / Phase 5 (confirmed). Every analyst, evaluator, and PoC runner MUST emit this shape. JS/Node.js variant — extends the Java enum with prototype_pollution, nosql_injection, open_redirect, regex_dos, unsafe_deserialize.",
+  "type": "object",
+  "required": [
+    "id",
+    "vulnerability_type",
+    "severity",
+    "title",
+    "description",
+    "file_path",
+    "line_start",
+    "code_snippet",
+    "confidence",
+    "stage",
+    "produced_by",
+    "produced_at"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Stable hash id: sha256(file_path + line_start + vulnerability_type)[0:16]",
+      "pattern": "^[a-f0-9]{16}$"
+    },
+    "vulnerability_type": {
+      "type": "string",
+      "enum": [
+        "sql_injection",
+        "nosql_injection",
+        "unsafe_deserialize",
+        "rce",
+        "ssti",
+        "ssrf",
+        "path_traversal",
+        "prototype_pollution",
+        "auth_bypass",
+        "idor",
+        "xxe",
+        "xss",
+        "open_redirect",
+        "regex_dos",
+        "hardcoded_secret",
+        "weak_crypto",
+        "other"
+      ]
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["critical", "high", "medium", "low", "info"]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string",
+      "minLength": 20,
+      "description": "Why this is a vulnerability, what data flow leads to the issue, what an attacker can do."
+    },
+    "file_path": {
+      "type": "string",
+      "description": "Path RELATIVE to project root. Must be a real file that read_file can open. No path guesses.",
+      "minLength": 1
+    },
+    "line_start": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "line_end": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "code_snippet": {
+      "type": "string",
+      "description": "Verbatim code copied from read_file output. Must be findable by grep in the actual file.",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "description": "Where untrusted data enters (e.g. 'req.query.q in routes/search.js#search', 'ctx.request.body in middleware/x.js')."
+    },
+    "sink": {
+      "type": "string",
+      "description": "Where the dangerous operation happens (e.g. 'child_process.execSync', 'lodash.merge', 'mongoose.find')."
+    },
+    "data_flow": {
+      "type": "array",
+      "description": "Optional: ordered list of code positions tracing source to sink.",
+      "items": {
+        "type": "object",
+        "required": ["file_path", "line", "snippet"],
+        "properties": {
+          "file_path": { "type": "string" },
+          "line": { "type": "integer", "minimum": 1 },
+          "snippet": { "type": "string" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "track": {
+      "type": "string",
+      "enum": ["sink_driven", "control_driven"],
+      "description": "Which dual-track audit lane found this. control_driven means 'something missing' (auth/authz/CORS/CSRF)."
+    },
+    "tier": {
+      "type": "string",
+      "enum": ["T1", "T2", "T3"],
+      "description": "Tier of the file where finding lives."
+    },
+    "framework_context": {
+      "type": "string",
+      "description": "e.g. 'Express route handler', 'NestJS @Controller method', 'Mongoose schema method', 'Next.js API route'."
+    },
+    "suggestion": {
+      "type": "string",
+      "description": "Concrete fix recommendation, ideally with code example."
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "0.9+ for confirmed (PoC ran), 0.7+ for verified (Reviewer agreed), 0.5+ for raw."
+    },
+    "stage": {
+      "type": "string",
+      "enum": ["raw", "verified", "confirmed", "false_positive", "needs_manual_review"],
+      "description": "raw: from Phase 3 Analyst. verified: passed Phase 4 Evaluator. confirmed: PoC ran in Phase 5."
+    },
+    "verdict_history": {
+      "type": "array",
+      "description": "Append-only audit trail of stage transitions.",
+      "items": {
+        "type": "object",
+        "required": ["stage", "by", "at", "reason"],
+        "properties": {
+          "stage": { "type": "string" },
+          "by": { "type": "string", "description": "Skill name that issued this verdict." },
+          "at": { "type": "string", "format": "date-time" },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    "evaluator_notes": {
+      "type": "object",
+      "description": "Filled by audit-evidence-reviewer in Phase 4.",
+      "properties": {
+        "defenses_checked": { "type": "array", "items": { "type": "string" } },
+        "defenses_present": { "type": "array", "items": { "type": "string" } },
+        "independent_dataflow_match": { "type": "boolean" },
+        "reasoning": { "type": "string" }
+      }
+    },
+    "poc": {
+      "type": "object",
+      "description": "Filled by audit-poc-runner in Phase 5.",
+      "properties": {
+        "harness_path": { "type": "string" },
+        "language": { "type": "string", "enum": ["javascript", "typescript", "bash", "python"] },
+        "exit_code": { "type": "integer" },
+        "stdout_excerpt": { "type": "string" },
+        "triggered": { "type": "boolean", "description": "Did the harness detect the vulnerability?" },
+        "payloads_tried": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "produced_by": {
+      "type": "string",
+      "description": "Skill name that produced or last-touched this finding (e.g. 'audit-analyst-prototype-pollution')."
+    },
+    "produced_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "cwe_ids": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^CWE-\\d+$" }
+    },
+    "owasp_ids": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "additionalProperties": false
+}

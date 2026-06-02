@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://code-audit-js/schemas/tier-classification.schema.json",
+  "title": "TierClassification",
+  "description": "Phase 2 output: every JS/TS source file classified by Tier (T1/T2/T3) per Rule 0-8 (JS variant).",
+  "type": "object",
+  "required": ["project_root", "produced_at", "files", "summary"],
+  "properties": {
+    "project_root": { "type": "string" },
+    "produced_at": { "type": "string", "format": "date-time" },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "tier", "loc", "rule_matched"],
+        "properties": {
+          "path": { "type": "string", "description": "Relative to project_root." },
+          "tier": { "type": "string", "enum": ["T1", "T2", "T3", "SKIP"] },
+          "loc": { "type": "integer", "minimum": 0 },
+          "rule_matched": {
+            "type": "string",
+            "description": "Which classification rule fired (e.g. 'Rule2: route definition', 'Rule6: ORM model', 'Rule7: default fallback')."
+          },
+          "review_flag": {
+            "type": "boolean",
+            "description": "Rule 8: T3 file has P2/P3 candidates, kept T3 but flagged."
+          },
+          "promoted_from": {
+            "type": "string",
+            "enum": ["T2", "T3"],
+            "description": "Set when Rule 1 dynamic promotion fires."
+          },
+          "frameworks": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Detected frameworks: express, koa, fastify, nestjs, nextjs, hapi, mongoose, sequelize, etc."
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["t1_count", "t2_count", "t3_count", "skip_count", "ealoc", "agent_budget"],
+      "properties": {
+        "t1_count": { "type": "integer" },
+        "t2_count": { "type": "integer" },
+        "t3_count": { "type": "integer" },
+        "skip_count": { "type": "integer" },
+        "t1_loc": { "type": "integer" },
+        "t2_loc": { "type": "integer" },
+        "t3_loc": { "type": "integer" },
+        "ealoc": {
+          "type": "integer",
+          "description": "Effective Analysis LOC = T1×1.0 + T2×0.5 + T3×0.1"
+        },
+        "agent_budget": {
+          "type": "integer",
+          "description": "ceil(ealoc / 15000), capped per audit mode."
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

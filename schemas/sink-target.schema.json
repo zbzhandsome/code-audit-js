@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://code-audit-js/schemas/sink-target.schema.json",
+  "title": "SinkTargets",
+  "description": "Phase 1/2 → Phase 3 contract. Tells each Analyst sub-agent which candidate sinks to investigate. The orchestrator only spawns an Analyst if its bucket is non-empty.",
+  "type": "object",
+  "required": ["project_root", "produced_at", "buckets"],
+  "properties": {
+    "project_root": { "type": "string" },
+    "produced_at": { "type": "string", "format": "date-time" },
+    "buckets": {
+      "type": "object",
+      "description": "Keyed by vulnerability_type. Empty bucket → analyst not started.",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["file_path", "line", "match", "tier"],
+          "properties": {
+            "file_path": { "type": "string" },
+            "line": { "type": "integer", "minimum": 1 },
+            "match": { "type": "string", "description": "Verbatim line that matched the sink pattern." },
+            "tier": { "type": "string", "enum": ["T1", "T2", "T3"] },
+            "framework": { "type": "string", "description": "e.g. 'express', 'koa', 'nestjs', 'mongoose', 'sequelize', 'lodash', 'node-stdlib'." },
+            "pattern_id": { "type": "string", "description": "Which sink pattern matched (e.g. 'lodash.merge', 'child_process.exec', 'mongoose.find-with-body')." },
+            "priority": { "type": "string", "enum": ["P0", "P1", "P2", "P3"] },
+            "context_lines": {
+              "type": "array",
+              "description": "±3 lines around match for the analyst to start with.",
+              "items": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}
